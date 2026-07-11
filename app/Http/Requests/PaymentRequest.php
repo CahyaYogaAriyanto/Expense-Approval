@@ -14,16 +14,12 @@ class PaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'balance' => ['required', 'numeric', 'min:0'],
+            // Tidak ada validasi input karena proses otomatis berdasarkan budget
         ];
     }
 
     public function messages(): array
     {
-        return [
-            'balance.required' => 'Saldo wajib diisi.',
-            'balance.numeric'  => 'Saldo harus berupa angka.',
-            'balance.min'      => 'Saldo tidak boleh negatif.',
-        ];
+        return [];
     }
 }

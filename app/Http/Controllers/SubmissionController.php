@@ -17,12 +17,51 @@ class SubmissionController extends Controller
 
     public function index(): View
     {
-        $submissions = Submission::where('user_id', auth()->id())
-            ->with('category')
-            ->latest()
-            ->paginate(10);
+        // Ambil parameter filter dan pagination
+        $perPage = request('per_page', 10);
+        $search = request('search');
+        $category = request('category');
+        $startDate = request('start_date');
+        $endDate = request('end_date');
 
-        return view('submissions.index', compact('submissions'));
+        // Validasi perPage
+        if (!in_array($perPage, [5, 10, 20])) {
+            $perPage = 10;
+        }
+
+        // Query submissions
+        $query = Submission::where('user_id', auth()->id())
+            ->with('category');
+
+        // Filter pencarian (no. pengajuan)
+        if ($search) {
+            $query->where('submission_number', 'like', "%{$search}%");
+        }
+
+        // Filter kategori
+        if ($category) {
+            $query->where('category_id', $category);
+        }
+
+        // Filter berdasarkan tanggal buat
+        if ($startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        }
+
+        if ($endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        }
+
+        // Default sorting
+        $query->latest();
+
+        // Pagination
+        $submissions = $query->paginate($perPage)->appends(request()->query());
+
+        // Ambil semua kategori untuk filter
+        $categories = Category::orderBy('name')->get();
+
+        return view('submissions.index', compact('submissions', 'categories'));
     }
 
     public function create(): View

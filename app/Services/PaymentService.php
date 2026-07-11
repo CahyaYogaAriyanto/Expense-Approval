@@ -28,20 +28,26 @@ class PaymentService
     /**
      * Finance memproses pembayaran (Kondisi 7).
      *
-     * Kondisi 7a: Jika saldo mencukupi → proses pembayaran (Paid)
-     * Kondisi 7b: Jika saldo tidak mencukupi → tolak (Rejected)
+     * Kondisi 7a: Jika budget >= nilai pengajuan → proses pembayaran (Paid)
+     * Kondisi 7b: Jika budget < nilai pengajuan → tolak (Rejected)
+     *
+     * CATATAN: Budget adalah patokan/batas maksimal, TIDAK dikurangi saat payment.
      *
      * @param  Submission  $submission
      * @param  User        $finance
-     * @param  float       $balance    Saldo kas yang dimasukkan Finance
      */
-    public function processPayment(Submission $submission, User $finance, float $balance): void
+    public function processPayment(Submission $submission, User $finance): void
     {
-        DB::transaction(function () use ($submission, $finance, $balance) {
+        DB::transaction(function () use ($submission, $finance) {
             $amount = (float) $submission->amount;
+            $categoryId = $submission->category_id;
 
-            // Kondisi 7b: saldo tidak mencukupi → Ditolak
-            if ($balance < $amount) {
+            // Ambil budget kategori (sebagai patokan)
+            $budget = \App\Models\Budget::where('category_id', $categoryId)->first();
+            $budgetAmount = $budget ? (float) $budget->budget : 0;
+            
+            // Kondisi 7b: budget patokan < nilai pengajuan → Ditolak
+            if ($budgetAmount < $amount) {
                 $submission->update(['status' => Submission::STATUS_REJECTED]);
 
                 Payment::create([
@@ -56,9 +62,8 @@ class PaymentService
                 return;
             }
 
-            // Kondisi 7a: saldo mencukupi → kurangi budget & tandai Paid
-            $this->budgetService->deductBudget($submission->category_id, $amount);
-
+            // Kondisi 7a: budget patokan >= nilai pengajuan → Paid
+            // CATATAN: Budget TIDAK dikurangi, hanya sebagai validasi
             $submission->update(['status' => Submission::STATUS_PAID]);
 
             Payment::create([

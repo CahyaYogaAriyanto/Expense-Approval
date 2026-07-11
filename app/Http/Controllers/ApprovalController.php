@@ -24,18 +24,67 @@ class ApprovalController extends Controller
             'Director' => Submission::STATUS_WAITING_DIRECTOR,
         ];
 
-        $approvals = Approval::with(['submission.user', 'submission.category'])
-            ->where('role', $roleName)
-            ->where('status', 'Pending')
-            ->whereHas('submission', function ($q) use ($statusMap, $roleName) {
-                if (isset($statusMap[$roleName])) {
-                    $q->where('status', $statusMap[$roleName]);
-                }
-            })
-            ->orderBy('created_at')
-            ->paginate(10);
+        // Ambil parameter filter dan pagination
+        $perPage = request('per_page', 10);
+        $search = request('search');
+        $category = request('category');
+        $startDate = request('start_date');
+        $endDate = request('end_date');
 
-        return view('approvals.index', compact('approvals', 'roleName'));
+        // Validasi perPage
+        if (!in_array($perPage, [5, 10, 20])) {
+            $perPage = 10;
+        }
+
+        // Query approvals dengan JOIN di awal
+        $query = Approval::query()
+            ->select('approvals.*')
+            ->join('submissions', 'approvals.submission_id', '=', 'submissions.id')
+            ->leftJoin('users', 'submissions.user_id', '=', 'users.id')
+            ->leftJoin('categories', 'submissions.category_id', '=', 'categories.id')
+            ->where('approvals.role', $roleName)
+            ->where('approvals.status', 'Pending');
+
+        // Filter status submission
+        if (isset($statusMap[$roleName])) {
+            $query->where('submissions.status', $statusMap[$roleName]);
+        }
+
+        // Filter pencarian
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('submissions.submission_number', 'like', "%{$search}%")
+                    ->orWhere('users.name', 'like', "%{$search}%");
+            });
+        }
+
+        // Filter kategori
+        if ($category) {
+            $query->where('submissions.category_id', $category);
+        }
+
+        // Filter berdasarkan tanggal submit
+        if ($startDate) {
+            $query->whereDate('submissions.submitted_at', '>=', $startDate);
+        }
+
+        if ($endDate) {
+            $query->whereDate('submissions.submitted_at', '<=', $endDate);
+        }
+
+        // Default sorting berdasarkan tanggal submit terbaru
+        $query->orderBy('submissions.submitted_at', 'desc');
+
+        // Load relasi setelah pagination
+        $approvals = $query->paginate($perPage)->appends(request()->query());
+        
+        // Load relasi yang diperlukan
+        $approvals->load(['submission.user', 'submission.category']);
+
+        // Ambil semua kategori untuk filter
+        $categories = \App\Models\Category::orderBy('name')->get();
+
+        return view('approvals.index', compact('approvals', 'roleName', 'categories'));
     }
 
     public function show(Approval $approval): View
@@ -44,7 +93,7 @@ class ApprovalController extends Controller
         if ($approval->role !== $roleName) {
             abort(403);
         }
-        $approval->load(['submission.user', 'submission.category', 'submission.approvals.approver']);
+        $approval->load(['submission.user', 'submission.category', 'submission.approvals.approver', 'submission.attachments']);
         return view('approvals.show', compact('approval'));
     }
 

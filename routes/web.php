@@ -53,6 +53,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/finance/history', [FinanceController::class, 'history'])->name('finance.history');
         Route::get('/finance/{submission}', [FinanceController::class, 'show'])->name('finance.show');
         Route::post('/finance/{submission}/pay', [FinanceController::class, 'processPayment'])->name('finance.pay');
+        
+        // Budget Management
+        Route::get('/finance/budgets/manage', [FinanceController::class, 'manageBudgets'])->name('finance.budgets.manage');
+        Route::post('/finance/budgets/{budget}/update', [FinanceController::class, 'updateBudget'])->name('finance.budgets.update');
     });
 
     // Reports & Statistics (Finance, Manager, Director)

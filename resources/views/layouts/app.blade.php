@@ -8,13 +8,61 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
-        body { background-color: #f8f9fa; }
-        .sidebar { min-height: 100vh; background-color: #212529; }
+        body { 
+            background-color: #f8f9fa; 
+            margin: 0;
+            overflow: hidden;
+        }
+        .sidebar { 
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: 240px;
+            background-color: #212529;
+            overflow-y: auto;
+            z-index: 1000;
+        }
         .sidebar .nav-link { color: #adb5bd; }
         .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background-color: rgba(255,255,255,0.1); border-radius: 6px; }
         .sidebar .brand { color: #fff; font-size: 1.2rem; font-weight: 700; padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
-        .main-content { min-height: 100vh; }
+        .main-content { 
+            margin-left: 240px;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
         .navbar-top { background-color: #fff; border-bottom: 1px solid #dee2e6; }
+        
+        /* Custom scrollbar untuk sidebar */
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+        }
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.5);
+        }
+        
+        /* Custom scrollbar untuk konten utama */
+        .main-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        .main-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .main-content::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        .main-content::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
     </style>
     @stack('styles')
     <style>
@@ -29,9 +77,8 @@
     </style>
 </head>
 <body>
-<div class="d-flex">
     {{-- Sidebar --}}
-    <div class="sidebar d-flex flex-column p-3" style="width:240px; min-width:240px;">
+    <div class="sidebar d-flex flex-column p-3">
         <div class="brand mb-3">
             <i class="bi bi-cash-stack me-2"></i>Expense Approval
         </div>
@@ -71,6 +118,11 @@
                     <i class="bi bi-receipt me-2"></i>Payment History
                 </a>
             </li>
+            <li class="nav-item">
+                <a href="{{ route('finance.budgets.manage') }}" class="nav-link {{ request()->routeIs('finance.budgets.*') ? 'active' : '' }}">
+                    <i class="bi bi-wallet2 me-2"></i>Kelola Budget
+                </a>
+            </li>
             @endif
             @if(in_array(auth()->user()->role->name ?? '', ['SPV','Manager','Director','Finance']))
             <li class="nav-item mt-2">
@@ -103,12 +155,11 @@
     </div>
 
     {{-- Main content --}}
-    <div class="flex-grow-1 main-content">
+    <div class="main-content">
         <div class="p-4">
             @yield('content')
         </div>
     </div>
-</div>
 
 {{-- Toast Notifications (kanan atas) --}}
 <div class="toast-container-top" id="toastContainer">

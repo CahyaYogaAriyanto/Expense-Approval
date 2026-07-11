@@ -39,7 +39,23 @@
                         <a href="{{ asset('storage/' . $approval->submission->attachment) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
                             <i class="bi bi-paperclip me-1"></i>Lihat Lampiran
                         </a>
-                        @else <span class="text-muted">-</span> @endif
+                        @endif
+                        @if($approval->submission->attachments->count())
+                        <div class="{{ $approval->submission->attachment ? 'mt-2' : '' }}">
+                            @foreach($approval->submission->attachments as $att)
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <i class="bi {{ str_contains($att->mime_type ?? '', 'pdf') ? 'bi-file-earmark-pdf text-danger' : 'bi-file-earmark-image text-primary' }} fs-5"></i>
+                                <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" class="text-decoration-none">
+                                    {{ $att->original_name }}
+                                    <span class="text-muted small">({{ $att->file_size_human }})</span>
+                                </a>
+                            </div>
+                            @endforeach
+                        </div>
+                        @endif
+                        @if(!$approval->submission->attachment && !$approval->submission->attachments->count())
+                        <span class="text-muted">-</span>
+                        @endif
                     </dd>
 
                     <dt class="col-sm-4 text-muted">Tanggal Submit</dt>
