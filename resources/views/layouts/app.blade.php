@@ -72,6 +72,21 @@
                 </a>
             </li>
             @endif
+            @if(in_array(auth()->user()->role->name ?? '', ['SPV','Manager','Director','Finance']))
+            <li class="nav-item mt-2">
+                <div class="text-white-50 small px-2 mb-1" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;">Laporan</div>
+            </li>
+            <li class="nav-item">
+                <a href="{{ route('reports.statistics') }}" class="nav-link {{ request()->routeIs('reports.statistics') ? 'active' : '' }}">
+                    <i class="bi bi-bar-chart me-2"></i>Statistik
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ route('reports.activity-log') }}" class="nav-link {{ request()->routeIs('reports.activity-log') ? 'active' : '' }}">
+                    <i class="bi bi-journal-text me-2"></i>Activity Log
+                </a>
+            </li>
+            @endif
         </ul>
         <div class="mt-auto pt-3 border-top border-secondary">
             <div class="text-white-50 small mb-2">

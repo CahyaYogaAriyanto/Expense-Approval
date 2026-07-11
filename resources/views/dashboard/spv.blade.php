@@ -1,51 +1,93 @@
 @extends('layouts.app')
 @section('title', 'Dashboard – SPV')
+
+@push('styles')
+<style>.stat-card{transition:transform .15s;}.stat-card:hover{transform:translateY(-2px);}.chart-container{position:relative;height:250px;}</style>
+@endpush
+
 @section('content')
-<h4 class="fw-bold mb-4"><i class="bi bi-speedometer2 me-2 text-primary"></i>Dashboard SPV</h4>
-<div class="row g-4">
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0"><i class="bi bi-speedometer2 me-2 text-primary"></i>Dashboard SPV</h4>
+    <a href="{{ route('reports.statistics') }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-bar-chart me-1"></i>Laporan Lengkap
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
     <div class="col-md-4">
-        <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-                <div class="bg-warning bg-opacity-10 rounded-3 p-3">
-                    <i class="bi bi-hourglass text-warning fs-4"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Waiting Approval</div>
-                    <div class="fw-bold fs-4">{{ $waiting }}</div>
-                </div>
+                <div class="bg-warning bg-opacity-10 rounded-3 p-3"><i class="bi bi-hourglass text-warning fs-4"></i></div>
+                <div><div class="text-muted small">Waiting Approval</div><div class="fw-bold fs-3">{{ $waiting }}</div></div>
             </div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-                <div class="bg-success bg-opacity-10 rounded-3 p-3">
-                    <i class="bi bi-check2 text-success fs-4"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Approved Hari Ini</div>
-                    <div class="fw-bold fs-4">{{ $approved_today }}</div>
-                </div>
+                <div class="bg-success bg-opacity-10 rounded-3 p-3"><i class="bi bi-check2 text-success fs-4"></i></div>
+                <div><div class="text-muted small">Approved Hari Ini</div><div class="fw-bold fs-3">{{ $approved_today }}</div></div>
             </div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-                <div class="bg-danger bg-opacity-10 rounded-3 p-3">
-                    <i class="bi bi-x-lg text-danger fs-4"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Rejected Hari Ini</div>
-                    <div class="fw-bold fs-4">{{ $rejected_today }}</div>
-                </div>
+                <div class="bg-danger bg-opacity-10 rounded-3 p-3"><i class="bi bi-x-lg text-danger fs-4"></i></div>
+                <div><div class="text-muted small">Rejected Hari Ini</div><div class="fw-bold fs-3">{{ $rejected_today }}</div></div>
             </div>
         </div>
     </div>
 </div>
-<div class="mt-4">
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-graph-up me-2 text-primary"></i>Tren Pengajuan 6 Bulan</div>
+            <div class="card-body"><div class="chart-container"><canvas id="trendChart"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-pie-chart me-2 text-primary"></i>Status Distribusi</div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="statusChart" style="max-height:220px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex gap-2">
     <a href="{{ route('approvals.index') }}" class="btn btn-primary">
         <i class="bi bi-check2-circle me-2"></i>Lihat Waiting Approval
     </a>
+    <a href="{{ route('reports.statistics') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-bar-chart me-2"></i>Statistik Lengkap
+    </a>
 </div>
 @endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById('trendChart'), {
+    type: 'bar',
+    data: {
+        labels: @json(array_column($monthly_trend, 'label')),
+        datasets: [
+            { label: 'Pengajuan', data: @json(array_column($monthly_trend, 'submitted')), backgroundColor: 'rgba(13,110,253,.7)', borderRadius: 4 },
+            { label: 'Paid',      data: @json(array_column($monthly_trend, 'paid')),      backgroundColor: 'rgba(25,135,84,.7)',  borderRadius: 4 },
+        ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+});
+new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+        labels: @json(array_keys($status_breakdown)),
+        datasets: [{ data: @json(array_values($status_breakdown)), backgroundColor: ['#6c757d','#0dcaf0','#ffc107','#fd7e14','#0d6efd','#198754','#dc3545'], borderWidth: 2 }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } }
+});
+</script>
+@endpush

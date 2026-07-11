@@ -2,6 +2,10 @@
 
 @section('title', 'Dashboard – Staff')
 
+@push('styles')
+<style>.stat-card{transition:transform .15s;}.stat-card:hover{transform:translateY(-2px);}.chart-container{position:relative;height:220px;}</style>
+@endpush
+
 @section('content')
 <h4 class="fw-bold mb-4"><i class="bi bi-speedometer2 me-2 text-primary"></i>Dashboard</h4>
 
@@ -73,6 +77,11 @@
     </div>
 </div>
 
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold"><i class="bi bi-graph-up me-2 text-primary"></i>Tren Pengajuan 6 Bulan</div>
+    <div class="card-body"><div class="chart-container"><canvas id="trendChart"></canvas></div></div>
+</div>
+
 <div class="card border-0 shadow-sm">
     <div class="card-header bg-white fw-semibold">Pengajuan Terbaru</div>
     <div class="card-body p-0">
@@ -107,3 +116,19 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+        labels: @json(array_column($monthly_trend, 'label')),
+        datasets: [
+            { label: 'Pengajuan Saya', data: @json(array_column($monthly_trend, 'submitted')), borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,.1)', tension: .4, fill: true },
+        ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+});
+</script>
+@endpush

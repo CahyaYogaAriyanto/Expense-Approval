@@ -3,9 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Submission extends Model
 {
+    use LogsActivity;
+
+
     protected $fillable = [
         'submission_number',
         'user_id',
@@ -50,6 +55,20 @@ class Submission extends Model
     public function payment()
     {
         return $this->hasOne(Payment::class);
+    }
+
+    public function attachments()
+    {
+        return $this->hasMany(SubmissionAttachment::class);
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['status', 'amount', 'category_id', 'description'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('submission');
     }
 
     public function currentApproval()

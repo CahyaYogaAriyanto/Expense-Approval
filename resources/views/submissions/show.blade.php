@@ -6,6 +6,12 @@
         <i class="bi bi-arrow-left"></i>
     </a>
     <h4 class="fw-bold mb-0"><i class="bi bi-file-earmark-text me-2 text-primary"></i>Detail Pengajuan</h4>
+    <div class="ms-auto">
+        <a href="{{ route('submissions.export.pdf', $submission) }}"
+           class="btn btn-sm btn-outline-danger" target="_blank">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
+        </a>
+    </div>
 </div>
 
 <div class="row g-4">
@@ -39,7 +45,21 @@
                         <a href="{{ asset('storage/' . $submission->attachment) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
                             <i class="bi bi-paperclip me-1"></i>Lihat Lampiran
                         </a>
-                        @else
+                        @endif
+                        @if($submission->attachments->count())
+                        <div class="{{ $submission->attachment ? 'mt-2' : '' }}">
+                            @foreach($submission->attachments as $att)
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <i class="bi {{ str_contains($att->mime_type ?? '', 'pdf') ? 'bi-file-earmark-pdf text-danger' : 'bi-file-earmark-image text-primary' }}"></i>
+                                <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" class="small text-truncate" style="max-width:200px;">
+                                    {{ $att->original_name }}
+                                </a>
+                                <span class="badge bg-light text-muted border small">{{ $att->file_size_human }}</span>
+                            </div>
+                            @endforeach
+                        </div>
+                        @endif
+                        @if(!$submission->attachment && !$submission->attachments->count())
                         <span class="text-muted">-</span>
                         @endif
                     </dd>

@@ -6,6 +6,7 @@ use App\Http\Requests\StoreSubmissionRequest;
 use App\Http\Requests\UpdateSubmissionRequest;
 use App\Models\Category;
 use App\Models\Submission;
+use App\Models\SubmissionAttachment;
 use App\Services\SubmissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -41,7 +42,7 @@ class SubmissionController extends Controller
     public function show(Submission $submission): View
     {
         $this->authorize('view', $submission);
-        $submission->load(['user', 'category', 'approvals.approver', 'payment.finance']);
+        $submission->load(['user', 'category', 'approvals.approver', 'payment.finance', 'attachments']);
         return view('submissions.show', compact('submission'));
     }
 
@@ -49,6 +50,7 @@ class SubmissionController extends Controller
     {
         $this->authorize('update', $submission);
         $categories = Category::all();
+        $submission->load('attachments');
         return view('submissions.edit', compact('submission', 'categories'));
     }
 
@@ -72,4 +74,19 @@ class SubmissionController extends Controller
         return redirect()->route('submissions.show', $submission)
             ->with($submission->fresh()->status === Submission::STATUS_REJECTED ? 'error' : 'success', $message);
     }
+
+    public function deleteAttachment(Submission $submission, SubmissionAttachment $attachment): RedirectResponse
+    {
+        $this->authorize('update', $submission);
+
+        if ($attachment->submission_id !== $submission->id) {
+            abort(403);
+        }
+
+        $this->submissionService->deleteAttachment($attachment);
+
+        return redirect()->route('submissions.edit', $submission)
+            ->with('success', 'Lampiran berhasil dihapus.');
+    }
 }
+

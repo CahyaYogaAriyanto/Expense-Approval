@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Submission;
+use App\Models\SubmissionAttachment;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -31,12 +32,13 @@ class SubmissionService
 
     public function createDraft(User $user, array $data): Submission
     {
+        // Legacy single file (backward compat)
         $attachmentPath = null;
         if (isset($data['attachment']) && $data['attachment'] instanceof UploadedFile) {
             $attachmentPath = $data['attachment']->store('attachments', 'public');
         }
 
-        return Submission::create([
+        $submission = Submission::create([
             'submission_number' => $this->generateSubmissionNumber(),
             'user_id'           => $user->id,
             'category_id'       => $data['category_id'],
@@ -45,6 +47,17 @@ class SubmissionService
             'attachment'        => $attachmentPath,
             'status'            => Submission::STATUS_DRAFT,
         ]);
+
+        // Multi-file upload
+        if (!empty($data['attachments']) && is_array($data['attachments'])) {
+            foreach ($data['attachments'] as $file) {
+                if ($file instanceof UploadedFile) {
+                    $this->storeAttachment($submission, $file);
+                }
+            }
+        }
+
+        return $submission;
     }
 
     public function submit(Submission $submission): void
@@ -83,6 +96,34 @@ class SubmissionService
             'amount'      => $data['amount'],
             'description' => $data['description'],
             'attachment'  => $data['attachment'] ?? $submission->attachment,
+        ]);
+
+        // Add new multi-file attachments
+        if (!empty($data['attachments']) && is_array($data['attachments'])) {
+            foreach ($data['attachments'] as $file) {
+                if ($file instanceof UploadedFile) {
+                    $this->storeAttachment($submission, $file);
+                }
+            }
+        }
+    }
+
+    public function deleteAttachment(SubmissionAttachment $attachment): void
+    {
+        Storage::disk('public')->delete($attachment->file_path);
+        $attachment->delete();
+    }
+
+    private function storeAttachment(Submission $submission, UploadedFile $file): SubmissionAttachment
+    {
+        $path = $file->store('attachments', 'public');
+
+        return SubmissionAttachment::create([
+            'submission_id' => $submission->id,
+            'file_path'     => $path,
+            'original_name' => $file->getClientOriginalName(),
+            'mime_type'     => $file->getMimeType(),
+            'file_size'     => $file->getSize(),
         ]);
     }
 }
