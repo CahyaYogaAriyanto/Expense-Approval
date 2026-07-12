@@ -13,6 +13,30 @@
     </a>
 </div>
 
+{{-- Date Filter --}}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ route('dashboard') }}" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Tanggal Mulai</label>
+                <input type="date" name="start_date" class="form-control" value="{{ $start_date }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Tanggal Akhir</label>
+                <input type="date" name="end_date" class="form-control" value="{{ $end_date }}">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-funnel me-1"></i>Filter
+                </button>
+                <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i>Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="row g-3 mb-4">
     <div class="col-md-3">
         <div class="card border-0 shadow-sm stat-card">
@@ -89,19 +113,41 @@
     <div class="col-lg-6">
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-white fw-semibold"><i class="bi bi-wallet2 me-2 text-info"></i>Utilisasi Budget</div>
-            <div class="card-body">
-                @foreach($budget_util as $b)
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between small mb-1">
-                        <span class="fw-semibold">{{ $b['category'] }}</span>
-                        <span class="{{ $b['utilization_pct'] >= 90 ? 'text-danger fw-bold' : 'text-muted' }}">{{ $b['utilization_pct'] }}%</span>
-                    </div>
-                    <div class="progress">
-                        <div class="progress-bar {{ $b['utilization_pct'] >= 90 ? 'bg-danger' : ($b['utilization_pct'] >= 70 ? 'bg-warning' : 'bg-success') }}"
-                             style="width:{{ $b['utilization_pct'] }}%"></div>
-                    </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Kategori</th>
+                                <th class="text-end">Budget</th>
+                                <th class="text-end">Dana</th>
+                                <th class="text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($budget_util as $b)
+                            <tr>
+                                <td class="fw-semibold">{{ $b['category'] }}</td>
+                                <td class="text-end">Rp {{ number_format($b['budget'], 0, ',', '.') }}</td>
+                                <td class="text-end">Rp {{ number_format($b['dana_dikeluarkan'], 0, ',', '.') }}</td>
+                                <td class="text-center">
+                                    @if($b['utilization_pct'] >= 100)
+                                        <span class="badge bg-danger">Over</span>
+                                    @elseif($b['utilization_pct'] >= 80)
+                                        <span class="badge bg-warning">Tinggi</span>
+                                    @else
+                                        <span class="badge bg-success">Aman</span>
+                                    @endif
+                                </td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">Tidak ada data</td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
-                @endforeach
             </div>
         </div>
     </div>

@@ -9,6 +9,30 @@
 @section('content')
 <h4 class="fw-bold mb-4"><i class="bi bi-speedometer2 me-2 text-primary"></i>Dashboard</h4>
 
+{{-- Date Filter --}}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ route('dashboard') }}" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Tanggal Mulai</label>
+                <input type="date" name="start_date" class="form-control" value="{{ $start_date }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Tanggal Akhir</label>
+                <input type="date" name="end_date" class="form-control" value="{{ $end_date }}">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-funnel me-1"></i>Filter
+                </button>
+                <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i>Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="row g-4 mb-4">
     <div class="col-md-4 col-xl">
         <div class="card border-0 shadow-sm">

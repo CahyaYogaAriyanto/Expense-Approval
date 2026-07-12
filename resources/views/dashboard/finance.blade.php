@@ -23,6 +23,30 @@
     </div>
 </div>
 
+{{-- Date Filter --}}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ route('dashboard') }}" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Tanggal Mulai</label>
+                <input type="date" name="start_date" class="form-control" value="{{ $start_date }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Tanggal Akhir</label>
+                <input type="date" name="end_date" class="form-control" value="{{ $end_date }}">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-funnel me-1"></i>Filter
+                </button>
+                <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i>Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="card border-0 shadow-sm stat-card">
@@ -107,24 +131,34 @@
     <div class="card-header bg-white fw-semibold">
         <i class="bi bi-wallet2 me-2 text-info"></i>Utilisasi Budget per Kategori
     </div>
-    <div class="card-body">
-        <div class="row g-3">
-            @foreach($budget_util as $b)
-            <div class="col-md-4">
-                <div class="small fw-semibold mb-1 d-flex justify-content-between">
-                    <span>{{ $b['category'] }}</span>
-                    <span class="{{ $b['utilization_pct'] >= 90 ? 'text-danger' : 'text-muted' }}">{{ $b['utilization_pct'] }}%</span>
-                </div>
-                <div class="progress mb-1">
-                    <div class="progress-bar {{ $b['utilization_pct'] >= 90 ? 'bg-danger' : ($b['utilization_pct'] >= 70 ? 'bg-warning' : 'bg-success') }}"
-                         style="width:{{ $b['utilization_pct'] }}%"></div>
-                </div>
-                <div class="d-flex justify-content-between" style="font-size:.7rem; color:#999;">
-                    <span>Sisa: Rp {{ number_format($b['remaining'], 0, ',', '.') }}</span>
-                    <span>/ Rp {{ number_format($b['budget'], 0, ',', '.') }}</span>
-                </div>
-            </div>
-            @endforeach
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Kategori</th>
+                        <th class="text-end">Budget</th>
+                        <th class="text-end">Dana Dikeluarkan</th>
+                        <th class="text-end">Selisih</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($budget_util as $b)
+                    <tr>
+                        <td class="fw-semibold">{{ $b['category'] }}</td>
+                        <td class="text-end">Rp {{ number_format($b['budget'], 0, ',', '.') }}</td>
+                        <td class="text-end">Rp {{ number_format($b['dana_dikeluarkan'], 0, ',', '.') }}</td>
+                        <td class="text-end text-success">
+                            Rp {{ number_format($b['budget'] - $b['dana_dikeluarkan'], 0, ',', '.') }}
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">Tidak ada data budget</td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 </div>

@@ -22,6 +22,7 @@ class ReportController extends Controller
      */
     public function statistics(): \Illuminate\View\View
     {
+        // No date filters for statistics overview, show all data
         $overall        = $this->dashboardService->getOverallStats();
         $monthlyTrend   = $this->dashboardService->getMonthlyTrend();
         $statusBreakdown= $this->dashboardService->getStatusBreakdown();

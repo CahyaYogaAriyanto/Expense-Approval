@@ -57,16 +57,18 @@ Route::middleware('auth')->group(function () {
         // Budget Management
         Route::get('/finance/budgets/manage', [FinanceController::class, 'manageBudgets'])->name('finance.budgets.manage');
         Route::post('/finance/budgets/{budget}/update', [FinanceController::class, 'updateBudget'])->name('finance.budgets.update');
+        
+        // Payment Export (Finance Only)
+        Route::get('/reports/export/payments/excel', [ReportController::class, 'exportPaymentsExcel'])->name('reports.export.payments.excel');
+        Route::get('/reports/export/payments/pdf', [ReportController::class, 'exportPaymentsPdf'])->name('reports.export.payments.pdf');
     });
 
-    // Reports & Statistics (Finance, Manager, Director)
+    // Reports & Statistics (Finance, Manager, Director, SPV)
     Route::middleware('role:Finance,Manager,Director,SPV')->group(function () {
         Route::get('/reports/statistics', [ReportController::class, 'statistics'])->name('reports.statistics');
         Route::get('/reports/activity-log', [ReportController::class, 'activityLog'])->name('reports.activity-log');
         Route::get('/reports/export/submissions/excel', [ReportController::class, 'exportSubmissionsExcel'])->name('reports.export.submissions.excel');
-        Route::get('/reports/export/payments/excel', [ReportController::class, 'exportPaymentsExcel'])->name('reports.export.payments.excel');
         Route::get('/reports/export/submissions/pdf', [ReportController::class, 'exportSubmissionsPdf'])->name('reports.export.submissions.pdf');
-        Route::get('/reports/export/payments/pdf', [ReportController::class, 'exportPaymentsPdf'])->name('reports.export.payments.pdf');
     });
 
     // Single submission PDF export (accessible to owner + approvers)

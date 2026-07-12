@@ -24,11 +24,13 @@
                         <i class="bi bi-files me-2"></i>Data Pengajuan
                     </a>
                 </li>
+                @if(auth()->user()->role->name === 'Finance')
                 <li>
                     <a class="dropdown-item" href="{{ route('reports.export.payments.excel') }}">
                         <i class="bi bi-receipt me-2"></i>Data Pembayaran
                     </a>
                 </li>
+                @endif
             </ul>
         </div>
         <div class="dropdown">
@@ -41,11 +43,13 @@
                         <i class="bi bi-files me-2"></i>Data Pengajuan
                     </a>
                 </li>
+                @if(auth()->user()->role->name === 'Finance')
                 <li>
                     <a class="dropdown-item" href="{{ route('reports.export.payments.pdf') }}">
                         <i class="bi bi-receipt me-2"></i>Data Pembayaran
                     </a>
                 </li>
+                @endif
             </ul>
         </div>
     </div>
@@ -196,25 +200,41 @@
             <div class="card-header bg-white fw-semibold">
                 <i class="bi bi-wallet2 me-2 text-info"></i>Utilisasi Budget per Kategori
             </div>
-            <div class="card-body">
-                @foreach($budgetUtil as $b)
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between small mb-1">
-                        <span class="fw-semibold">{{ $b['category'] }}</span>
-                        <span class="{{ $b['utilization_pct'] >= 90 ? 'text-danger fw-bold' : 'text-muted' }}">
-                            {{ $b['utilization_pct'] }}%
-                        </span>
-                    </div>
-                    <div class="progress">
-                        <div class="progress-bar {{ $b['utilization_pct'] >= 90 ? 'bg-danger' : ($b['utilization_pct'] >= 70 ? 'bg-warning' : 'bg-success') }}"
-                             style="width:{{ $b['utilization_pct'] }}%"></div>
-                    </div>
-                    <div class="d-flex justify-content-between small text-muted mt-1">
-                        <span>Terpakai: Rp {{ number_format($b['used'], 0, ',', '.') }}</span>
-                        <span>Sisa: Rp {{ number_format($b['remaining'], 0, ',', '.') }}</span>
-                    </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Kategori</th>
+                                <th class="text-end">Budget</th>
+                                <th class="text-end">Dana Dikeluarkan</th>
+                                <th class="text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($budgetUtil as $b)
+                            <tr>
+                                <td class="fw-semibold">{{ $b['category'] }}</td>
+                                <td class="text-end">Rp {{ number_format($b['budget'], 0, ',', '.') }}</td>
+                                <td class="text-end">Rp {{ number_format($b['dana_dikeluarkan'], 0, ',', '.') }}</td>
+                                <td class="text-center">
+                                    @if($b['utilization_pct'] >= 100)
+                                        <span class="badge bg-danger">Over</span>
+                                    @elseif($b['utilization_pct'] >= 80)
+                                        <span class="badge bg-warning">Tinggi</span>
+                                    @else
+                                        <span class="badge bg-success">Aman</span>
+                                    @endif
+                                </td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">Tidak ada data</td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
-                @endforeach
             </div>
         </div>
     </div>

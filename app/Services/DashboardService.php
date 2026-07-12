@@ -14,18 +14,34 @@ class DashboardService
     /**
      * Get full statistics for admin/finance overview.
      */
-    public function getOverallStats(): array
+    public function getOverallStats(?string $startDate = null, ?string $endDate = null): array
     {
-        $total        = Submission::count();
-        $paid         = Submission::where('status', Submission::STATUS_PAID)->count();
-        $rejected     = Submission::where('status', Submission::STATUS_REJECTED)->count();
-        $inProgress   = Submission::whereNotIn('status', [
+        $query = Submission::query();
+        
+        if ($startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        }
+        if ($endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        }
+
+        $total        = (clone $query)->count();
+        $paid         = (clone $query)->where('status', Submission::STATUS_PAID)->count();
+        $rejected     = (clone $query)->where('status', Submission::STATUS_REJECTED)->count();
+        $inProgress   = (clone $query)->whereNotIn('status', [
             Submission::STATUS_DRAFT,
             Submission::STATUS_PAID,
             Submission::STATUS_REJECTED,
         ])->count();
 
-        $totalPaidAmount = Payment::where('status', 'Paid')->sum('paid_amount');
+        $paymentQuery = Payment::where('status', 'Paid');
+        if ($startDate || $endDate) {
+            $paymentQuery->whereHas('submission', function($q) use ($startDate, $endDate) {
+                if ($startDate) $q->whereDate('created_at', '>=', $startDate);
+                if ($endDate) $q->whereDate('created_at', '<=', $endDate);
+            });
+        }
+        $totalPaidAmount = $paymentQuery->sum('paid_amount');
 
         return compact('total', 'paid', 'rejected', 'inProgress', 'totalPaidAmount');
     }
@@ -33,20 +49,33 @@ class DashboardService
     /**
      * Monthly submission trend (last 6 months).
      */
-    public function getMonthlyTrend(): array
+    public function getMonthlyTrend(?string $startDate = null, ?string $endDate = null): array
     {
         $months = [];
         for ($i = 5; $i >= 0; $i--) {
             $date     = now()->subMonths($i);
+            
+            $submittedQuery = Submission::whereYear('created_at', $date->year)
+                ->whereMonth('created_at', $date->month);
+            
+            $paidQuery = Submission::where('status', Submission::STATUS_PAID)
+                ->whereYear('created_at', $date->year)
+                ->whereMonth('created_at', $date->month);
+            
+            // Apply additional date filters if provided
+            if ($startDate) {
+                $submittedQuery->whereDate('created_at', '>=', $startDate);
+                $paidQuery->whereDate('created_at', '>=', $startDate);
+            }
+            if ($endDate) {
+                $submittedQuery->whereDate('created_at', '<=', $endDate);
+                $paidQuery->whereDate('created_at', '<=', $endDate);
+            }
+            
             $months[] = [
                 'label'     => $date->format('M Y'),
-                'submitted' => Submission::whereYear('created_at', $date->year)
-                    ->whereMonth('created_at', $date->month)
-                    ->count(),
-                'paid'      => Submission::where('status', Submission::STATUS_PAID)
-                    ->whereYear('created_at', $date->year)
-                    ->whereMonth('created_at', $date->month)
-                    ->count(),
+                'submitted' => $submittedQuery->count(),
+                'paid'      => $paidQuery->count(),
             ];
         }
         return $months;
@@ -55,10 +84,18 @@ class DashboardService
     /**
      * Submission count grouped by status.
      */
-    public function getStatusBreakdown(): array
+    public function getStatusBreakdown(?string $startDate = null, ?string $endDate = null): array
     {
-        return Submission::select('status', DB::raw('COUNT(*) as total'))
-            ->groupBy('status')
+        $query = Submission::select('status', DB::raw('COUNT(*) as total'));
+        
+        if ($startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        }
+        if ($endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        }
+        
+        return $query->groupBy('status')
             ->pluck('total', 'status')
             ->toArray();
     }
@@ -66,15 +103,23 @@ class DashboardService
     /**
      * Top categories by submission count and amount.
      */
-    public function getTopCategories(int $limit = 5): array
+    public function getTopCategories(int $limit = 5, ?string $startDate = null, ?string $endDate = null): array
     {
-        return Submission::select(
+        $query = Submission::select(
                 'category_id',
                 DB::raw('COUNT(*) as submission_count'),
                 DB::raw('SUM(amount) as total_amount')
             )
-            ->with('category:id,name')
-            ->groupBy('category_id')
+            ->with('category:id,name');
+        
+        if ($startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        }
+        if ($endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        }
+        
+        return $query->groupBy('category_id')
             ->orderByDesc('total_amount')
             ->limit($limit)
             ->get()
@@ -88,20 +133,36 @@ class DashboardService
 
     /**
      * Budget utilization per category.
+     * Dana Dikeluarkan = total amount of PAID submissions per category
      */
-    public function getBudgetUtilization(): array
+    public function getBudgetUtilization(?string $startDate = null, ?string $endDate = null): array
     {
         return Budget::with('category:id,name')
             ->get()
-            ->map(fn($b) => [
-                'category'          => $b->category->name ?? '-',
-                'budget'            => (float) $b->budget,
-                'used'              => (float) $b->used_budget,
-                'remaining'         => (float) $b->remaining_budget,
-                'utilization_pct'   => $b->budget > 0
-                    ? round(($b->used_budget / $b->budget) * 100, 1)
-                    : 0,
-            ])
+            ->map(function($b) use ($startDate, $endDate) {
+                // Calculate dana dikeluarkan from PAID submissions
+                $query = Submission::where('category_id', $b->category_id)
+                    ->where('status', Submission::STATUS_PAID);
+                
+                if ($startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                }
+                if ($endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                }
+                
+                $danaDigeluarkan = $query->sum('amount');
+                $budget = (float) $b->budget;
+                
+                return [
+                    'category'          => $b->category->name ?? '-',
+                    'budget'            => $budget,
+                    'dana_dikeluarkan'  => (float) $danaDigeluarkan,
+                    'utilization_pct'   => $budget > 0
+                        ? round(($danaDigeluarkan / $budget) * 100, 1)
+                        : 0,
+                ];
+            })
             ->toArray();
     }
 
