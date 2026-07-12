@@ -160,6 +160,10 @@ app/
 │   └── SubmissionService.php
 ├── Policies/              # Authorization Policies
 └── Exports/               # Excel Export Classes
+resources/
+├── css/               # Styling Css 
+├── js/                # File Java Scripts Vanila
+├── views              # Code Frontend blade
 ```
 
 ### Service Layer
