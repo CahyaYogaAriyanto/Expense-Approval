@@ -75,12 +75,12 @@ class FinanceController extends Controller
         if ($submission->status !== Submission::STATUS_WAITING_FINANCE) {
             abort(404);
         }
-        $submission->load(['user', 'category', 'approvals.approver', 'attachments', 'category.budget']);
+        $submission->load(['user', 'category', 'approvals.approver', 'attachments']);
         
-        // Ambil budget kategori
-        $budget = $submission->category->budget;
+        // Ambil saldo perusahaan (bukan budget kategori)
+        $companyBalance = \App\Models\CompanyBalance::current();
         
-        return view('finance.show', compact('submission', 'budget'));
+        return view('finance.show', compact('submission', 'companyBalance'));
     }
 
     public function processPayment(PaymentRequest $request, Submission $submission): RedirectResponse
@@ -89,9 +89,9 @@ class FinanceController extends Controller
             return redirect()->back()->with('error', 'Pengajuan tidak dalam status menunggu pembayaran.');
         }
 
-        // Cek budget patokan
-        $budget = $submission->category->budget;
-        $budgetAmount = $budget ? (float) $budget->budget : 0;
+        // Cek saldo perusahaan (bukan budget)
+        $companyBalance = \App\Models\CompanyBalance::current();
+        $currentBalance = $companyBalance ? (float) $companyBalance->balance : 0;
         $amount = (float) $submission->amount;
 
         $this->paymentService->processPayment(
@@ -103,10 +103,10 @@ class FinanceController extends Controller
         
         // Generate pesan berdasarkan hasil
         if ($fresh->status === Submission::STATUS_PAID) {
-            $message = 'Pembayaran berhasil diproses dan disetujui.';
+            $message = 'Pembayaran berhasil diproses dan disetujui. Saldo perusahaan telah dikurangi.';
             $type = 'success';
         } else {
-            $message = 'Pengajuan ditolak karena nilai pengajuan melebihi budget patokan kategori.';
+            $message = 'Pengajuan ditolak karena saldo perusahaan tidak mencukupi.';
             $type = 'error';
         }
 

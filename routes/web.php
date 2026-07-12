@@ -6,7 +6,6 @@ use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SubmissionController;
-use App\Http\Controllers\Api\SubmissionApiController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn() => redirect()->route('dashboard'));
@@ -74,13 +73,4 @@ Route::middleware('auth')->group(function () {
     // Single submission PDF export (accessible to owner + approvers)
     Route::get('/submissions/{submission}/export/pdf', [ReportController::class, 'exportSubmissionDetailPdf'])
         ->name('submissions.export.pdf');
-});
-
-// ─── API Routes (token-less, session auth for internal use) ──────────────────
-Route::prefix('api')->middleware(['auth'])->group(function () {
-    Route::get('/submissions',              [SubmissionApiController::class, 'index'])->name('api.submissions.index');
-    Route::get('/submissions/{submission}', [SubmissionApiController::class, 'show'])->name('api.submissions.show');
-    Route::get('/statistics',               [SubmissionApiController::class, 'statistics'])->name('api.statistics');
-    Route::get('/categories',               [SubmissionApiController::class, 'categories'])->name('api.categories');
-    Route::get('/activity-log',             [SubmissionApiController::class, 'activityLog'])->name('api.activity-log');
 });

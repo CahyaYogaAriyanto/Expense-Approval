@@ -8,9 +8,14 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h4 class="fw-bold mb-0"><i class="bi bi-speedometer2 me-2 text-primary"></i>Dashboard Direktur</h4>
-    <a href="{{ route('reports.statistics') }}" class="btn btn-outline-primary btn-sm">
-        <i class="bi bi-bar-chart me-1"></i>Laporan Lengkap
-    </a>
+    <div>
+        <a href="{{ route('reports.statistics') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-bar-chart me-1"></i>Laporan Lengkap
+        </a>
+        <a href="{{ route('approvals.index') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-check2-circle me-1"></i>Lihat Waiting Approval
+        </a>
+    </div>
 </div>
 
 {{-- Date Filter --}}
@@ -153,9 +158,6 @@
     </div>
 </div>
 
-<a href="{{ route('approvals.index') }}" class="btn btn-primary">
-    <i class="bi bi-check2-circle me-2"></i>Lihat Waiting Approval
-</a>
 @endsection
 
 @push('scripts')

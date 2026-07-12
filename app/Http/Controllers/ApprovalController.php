@@ -36,18 +36,34 @@ class ApprovalController extends Controller
             $perPage = 10;
         }
 
-        // Query approvals dengan JOIN di awal
-        $query = Approval::query()
-            ->select('approvals.*')
-            ->join('submissions', 'approvals.submission_id', '=', 'submissions.id')
-            ->leftJoin('users', 'submissions.user_id', '=', 'users.id')
-            ->leftJoin('categories', 'submissions.category_id', '=', 'categories.id')
-            ->where('approvals.role', $roleName)
-            ->where('approvals.status', 'Pending');
+        // MODIFIKASI: SPV bisa melihat semua waiting approval
+        if ($roleName === 'SPV') {
+            // Query untuk SPV: tampilkan semua pengajuan yang sedang waiting approval
+            $query = Approval::query()
+                ->select('approvals.*')
+                ->join('submissions', 'approvals.submission_id', '=', 'submissions.id')
+                ->leftJoin('users', 'submissions.user_id', '=', 'users.id')
+                ->leftJoin('categories', 'submissions.category_id', '=', 'categories.id')
+                ->where('approvals.status', 'Pending')
+                ->whereIn('submissions.status', [
+                    Submission::STATUS_WAITING_SPV,
+                    Submission::STATUS_WAITING_MANAGER,
+                    Submission::STATUS_WAITING_DIRECTOR,
+                ]);
+        } else {
+            // Query untuk Manager dan Director: hanya tampilkan yang sesuai role
+            $query = Approval::query()
+                ->select('approvals.*')
+                ->join('submissions', 'approvals.submission_id', '=', 'submissions.id')
+                ->leftJoin('users', 'submissions.user_id', '=', 'users.id')
+                ->leftJoin('categories', 'submissions.category_id', '=', 'categories.id')
+                ->where('approvals.role', $roleName)
+                ->where('approvals.status', 'Pending');
 
-        // Filter status submission
-        if (isset($statusMap[$roleName])) {
-            $query->where('submissions.status', $statusMap[$roleName]);
+            // Filter status submission
+            if (isset($statusMap[$roleName])) {
+                $query->where('submissions.status', $statusMap[$roleName]);
+            }
         }
 
         // Filter pencarian
@@ -89,11 +105,22 @@ class ApprovalController extends Controller
 
     public function show(Approval $approval): View
     {
-        $roleName = auth()->user()->role->name ?? '';
-        if ($approval->role !== $roleName) {
-            abort(403);
+        $user = auth()->user();
+        $roleName = $user->role->name ?? '';
+        
+        // SPV bisa melihat semua approval sebagai informasi
+        // Role lain hanya bisa melihat approval yang sesuai dengan role mereka
+        if ($roleName !== 'SPV' && $approval->role !== $roleName) {
+            abort(403, 'Anda tidak memiliki akses ke approval ini.');
         }
-        $approval->load(['submission.user', 'submission.category', 'submission.approvals.approver', 'submission.attachments']);
+        
+        $approval->load([
+            'submission.user', 
+            'submission.category.budget',  // Load budget untuk validasi SPV
+            'submission.approvals.approver', 
+            'submission.attachments'
+        ]);
+        
         return view('approvals.show', compact('approval'));
     }
 

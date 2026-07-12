@@ -13,7 +13,6 @@ class SubmissionService
 {
     public function __construct(
         private readonly ApprovalService $approvalService,
-        private readonly BudgetService $budgetService,
     ) {}
 
     public function generateSubmissionNumber(): string
@@ -32,7 +31,6 @@ class SubmissionService
 
     public function createDraft(User $user, array $data): Submission
     {
-        // Legacy single file (backward compat)
         $attachmentPath = null;
         if (isset($data['attachment']) && $data['attachment'] instanceof UploadedFile) {
             $attachmentPath = $data['attachment']->store('attachments', 'public');
@@ -48,7 +46,6 @@ class SubmissionService
             'status'            => Submission::STATUS_DRAFT,
         ]);
 
-        // Multi-file upload
         if (!empty($data['attachments']) && is_array($data['attachments'])) {
             foreach ($data['attachments'] as $file) {
                 if ($file instanceof UploadedFile) {
@@ -63,16 +60,8 @@ class SubmissionService
     public function submit(Submission $submission): void
     {
         DB::transaction(function () use ($submission) {
-            // Rule 4: Check budget sufficiency
-            if (!$this->budgetService->isBudgetSufficient($submission->category_id, (float) $submission->amount)) {
-                $submission->update(['status' => Submission::STATUS_REJECTED]);
-                return;
-            }
-
-            // Create workflow steps
             $this->approvalService->createApprovalSteps($submission);
 
-            // Determine first status
             $firstStatus = $this->approvalService->getNextApprovalStatus($submission);
 
             $submission->update([
@@ -98,7 +87,6 @@ class SubmissionService
             'attachment'  => $data['attachment'] ?? $submission->attachment,
         ]);
 
-        // Add new multi-file attachments
         if (!empty($data['attachments']) && is_array($data['attachments'])) {
             foreach ($data['attachments'] as $file) {
                 if ($file instanceof UploadedFile) {

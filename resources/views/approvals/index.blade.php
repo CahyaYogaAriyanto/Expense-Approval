@@ -105,7 +105,7 @@
                         <th><i class="bi bi-person me-1"></i>Pengaju</th>
                         <th><i class="bi bi-tag me-1"></i>Kategori</th>
                         <th><i class="bi bi-cash-stack me-1"></i>Nilai</th>
-                        <th><i class="bi bi-hourglass-split me-1"></i>Status</th>
+                        <th><i class="bi bi-hourglass-split me-1"></i>Status Approval</th>
                         <th><i class="bi bi-calendar-event me-1"></i>Tanggal Submit</th>
                         <th class="text-center"><i class="bi bi-gear me-1"></i>Aksi</th>
                     </tr>
@@ -124,7 +124,26 @@
                         </td>
                         <td><span class="badge bg-light text-dark border">{{ $ap->submission->category->name }}</span></td>
                         <td class="fw-bold text-success">Rp {{ number_format($ap->submission->amount, 0, ',', '.') }}</td>
-                        <td><span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i>Pending</span></td>
+                        <td>
+                            @php
+                                $statusBadge = 'warning';
+                                $statusIcon = 'clock';
+                                $statusText = 'Waiting ' . $ap->role;
+                                
+                                // Jika approval role sama dengan role user yang login
+                                if ($ap->role === $roleName) {
+                                    $statusBadge = 'danger';
+                                    $statusIcon = 'exclamation-circle';
+                                    $statusText = 'Action Required';
+                                }
+                            @endphp
+                            <span class="badge bg-{{ $statusBadge }} text-{{ $statusBadge === 'warning' ? 'dark' : 'white' }}">
+                                <i class="bi bi-{{ $statusIcon }} me-1"></i>{{ $statusText }}
+                            </span>
+                            @if ($roleName === 'SPV' && $ap->role !== 'SPV')
+                            <div class="small text-muted mt-1">(Info Only)</div>
+                            @endif
+                        </td>
                         <td>
                             <div class="small">
                                 <div class="fw-semibold">{{ $ap->submission->submitted_at ? $ap->submission->submitted_at->format('d/m/Y') : '-' }}</div>
@@ -132,9 +151,15 @@
                             </div>
                         </td>
                         <td class="text-center">
+                            @if ($ap->role === $roleName)
                             <a href="{{ route('approvals.show', $ap) }}" class="btn btn-sm btn-primary">
                                 <i class="bi bi-eye me-1"></i>Review
                             </a>
+                            @else
+                            <a href="{{ route('approvals.show', $ap) }}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-eye me-1"></i>View
+                            </a>
+                            @endif
                         </td>
                     </tr>
                     @empty

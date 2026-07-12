@@ -8,52 +8,55 @@
     <h4 class="fw-bold mb-0"><i class="bi bi-cash-coin me-2 text-primary"></i>Proses Pembayaran</h4>
 </div>
 
+@php
+    $currentBalance = $companyBalance ? (float) $companyBalance->balance : 0;
+    $submissionAmount = (float) $submission->amount;
+    $isBalanceSufficient = $currentBalance >= $submissionAmount;
+@endphp
+
 <div class="row g-4">
     <div class="col-lg-7">
-        {{-- Budget Info Card --}}
-        @if($budget)
+        {{-- Company Balance Info Card --}}
         <div class="card border-0 shadow-sm mb-4 bg-light">
             <div class="card-header bg-white border-bottom fw-semibold">
-                <i class="bi bi-wallet2 me-2 text-primary"></i>Budget: {{ $submission->category->name }}
+                <i class="bi bi-wallet2 me-2 text-primary"></i>Saldo Perusahaan
             </div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
                         <div class="text-center p-4 bg-white rounded shadow-sm">
-                            <div class="text-muted small mb-2"><i class="bi bi-piggy-bank me-1"></i>Budget</div>
-                            <div class="fw-bold text-primary" style="font-size: 1.5rem;">Rp {{ number_format($budget->budget, 0, ',', '.') }}</div>
+                            <div class="text-muted small mb-2"><i class="bi bi-bank2 me-1"></i>Saldo Tersedia</div>
+                            <div class="fw-bold {{ $isBalanceSufficient ? 'text-success' : 'text-danger' }}" style="font-size: 1.5rem;">
+                                Rp {{ number_format($currentBalance, 0, ',', '.') }}
+                            </div>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="text-center p-4 bg-white rounded shadow-sm">
                             <div class="text-muted small mb-2"><i class="bi bi-cash-stack me-1"></i>Nilai Pengajuan</div>
-                            <div class="fw-bold text-dark" style="font-size: 1.5rem;">Rp {{ number_format($submission->amount, 0, ',', '.') }}</div>
+                            <div class="fw-bold text-dark" style="font-size: 1.5rem;">Rp {{ number_format($submissionAmount, 0, ',', '.') }}</div>
                         </div>
                     </div>
                 </div>
-                @if($budget->budget < $submission->amount)
-                <div class="alert alert-warning mt-3 mb-0">
+                @if(!$isBalanceSufficient)
+                <div class="alert alert-danger mt-3 mb-0">
                     <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                    <strong>Perhatian:</strong> Nilai pengajuan melebihi budget kategori. Jika diproses, pengajuan akan Reject otomatis.
+                    <strong>Saldo Tidak Mencukupi!</strong> Nilai pengajuan melebihi saldo perusahaan. Jika diproses, pengajuan akan <strong>Reject</strong> otomatis.
                     <br><small>
-                        Selisih: <strong class="text-danger">Rp {{ number_format($submission->amount - $budget->budget, 0, ',', '.') }}</strong>
+                        Kekurangan: <strong class="text-danger">Rp {{ number_format($submissionAmount - $currentBalance, 0, ',', '.') }}</strong>
                     </small>
                 </div>
                 @else
                 <div class="alert alert-success mt-3 mb-0">
                     <i class="bi bi-check-circle-fill me-2"></i>
-                    <strong>Budget Mencukupi:</strong> Pengajuan sesuai dengan budget kategori.
+                    <strong>Saldo Mencukupi!</strong> Pengajuan dapat diproses. Saldo akan dikurangi setelah pembayaran disetujui.
+                    <br><small>
+                        Sisa setelah pembayaran: <strong class="text-success">Rp {{ number_format($currentBalance - $submissionAmount, 0, ',', '.') }}</strong>
+                    </small>
                 </div>
                 @endif
             </div>
         </div>
-        @else
-        <div class="alert alert-warning mb-4">
-            <i class="bi bi-exclamation-triangle me-2"></i>
-            <strong>Perhatian:</strong> Kategori ini belum memiliki budget. 
-            <a href="{{ route('finance.budgets.manage') }}" class="alert-link">Set budget</a> terlebih dahulu.
-        </div>
-        @endif
 
         {{-- Detail Pengajuan --}}
         <div class="card border-0 shadow-sm mb-4">
@@ -67,7 +70,12 @@
                     <dd class="col-sm-8">{{ $submission->user->name }}</dd>
 
                     <dt class="col-sm-4 text-muted">Kategori</dt>
-                    <dd class="col-sm-8">{{ $submission->category->name }}</dd>
+                    <dd class="col-sm-8">
+                        {{ $submission->category->name }}
+                        @if($submission->category->is_po_product)
+                        <span class="badge bg-info ms-1">PO Produk</span>
+                        @endif
+                    </dd>
 
                     <dt class="col-sm-4 text-muted">Nilai Pengajuan</dt>
                     <dd class="col-sm-8 fw-bold text-primary fs-5">Rp {{ number_format($submission->amount, 0, ',', '.') }}</dd>
@@ -107,49 +115,18 @@
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-white fw-semibold">Proses Pembayaran</div>
             <div class="card-body">
-                <div class="alert alert-info">
-                    <i class="bi bi-info-circle me-2"></i>
-                    <strong>Validasi Otomatis:</strong>
-                    <p class="mb-0 mt-2 small">
-                        Sistem akan memvalidasi nilai pengajuan dengan budget kategori:
-                    </p>
-                    <ul class="mb-0 mt-2 small">
-                        <li>Jika <strong>Nilai Pengajuan ≤ Budget</strong> →  <span class="badge bg-success">Approve</span></li>
-                        <li>Jika <strong>Nilai Pengajuan > Budget</strong> →  <span class="badge bg-danger">Reject</span></li>
-                    </ul>
-                </div>
-
-                @if(!$budget)
+                @if(!$companyBalance)
                 <div class="alert alert-danger">
                     <i class="bi bi-x-circle-fill me-2"></i>
-                    <strong>Tidak Dapat Diproses!</strong><br>
-                    Kategori ini belum memiliki budget. Silakan 
-                    <a href="{{ route('finance.budgets.manage') }}" class="alert-link fw-semibold">set budget</a> terlebih dahulu.
+                    <strong>Error!</strong> Data saldo perusahaan tidak ditemukan. Hubungi administrator.
                 </div>
                 <button type="button" class="btn btn-secondary" disabled>
                     <i class="bi bi-x-circle me-2"></i>Tidak Dapat Diproses
                 </button>
-                <a href="{{ route('finance.budgets.manage') }}" class="btn btn-primary">
-                    <i class="bi bi-wallet2 me-2"></i>Kelola Budget
-                </a>
-                @else
-                @if($budget->budget < $submission->amount)
-                <div class="alert alert-warning">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                    <strong>Perhatian!</strong><br>
-                    Nilai pengajuan melebihi budget. Jika Anda memproses, pengajuan akan <strong>Reject</strong> otomatis.
-                </div>
-                @else
-                <div class="alert alert-success">
-                    <i class="bi bi-check-circle-fill me-2"></i>
-                    <strong>Siap Diproses!</strong><br>
-                    Nilai pengajuan sesuai dengan budget. Pembayaran akan <strong>di Approve</strong>.
-                </div>
-                @endif
-                
-                <form method="POST" action="{{ route('finance.pay', $submission) }}" onsubmit="return confirm('Proses pembayaran ini?\n\nNilai: Rp {{ number_format($submission->amount, 0, ',', '.') }}\nBudget: Rp {{ number_format($budget->budget, 0, ',', '.') }}\n\n{{ $budget->budget >= $submission->amount ? 'Pembayaran akan di REJECT' : 'Pembayaran akan di APPROVE' }}')">
+                @else            
+                <form method="POST" action="{{ route('finance.pay', $submission) }}" onsubmit="return confirm('Proses pembayaran ini?')">
                     @csrf
-                    @if($budget->budget >= $submission->amount)
+                    @if($isBalanceSufficient)
                     <button type="submit" class="btn btn-success btn-lg">
                         <i class="bi bi-check-circle me-2"></i>Proses Pembayaran (Approve)
                     </button>

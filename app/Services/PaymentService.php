@@ -9,8 +9,6 @@ use Illuminate\Support\Facades\DB;
 
 class PaymentService
 {
-    public function __construct(private readonly BudgetService $budgetService) {}
-
     public function generatePaymentNumber(): string
     {
         $prefix = 'PAY-' . now()->format('Ymd') . '-';
@@ -25,29 +23,16 @@ class PaymentService
         return $prefix . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
     }
 
-    /**
-     * Finance memproses pembayaran (Kondisi 7).
-     *
-     * Kondisi 7a: Jika budget >= nilai pengajuan → proses pembayaran (Paid)
-     * Kondisi 7b: Jika budget < nilai pengajuan → tolak (Rejected)
-     *
-     * CATATAN: Budget adalah patokan/batas maksimal, TIDAK dikurangi saat payment.
-     *
-     * @param  Submission  $submission
-     * @param  User        $finance
-     */
     public function processPayment(Submission $submission, User $finance): void
     {
         DB::transaction(function () use ($submission, $finance) {
             $amount = (float) $submission->amount;
-            $categoryId = $submission->category_id;
 
-            // Ambil budget kategori (sebagai patokan)
-            $budget = \App\Models\Budget::where('category_id', $categoryId)->first();
-            $budgetAmount = $budget ? (float) $budget->budget : 0;
+            $companyBalance = \App\Models\CompanyBalance::current();
+            $currentBalance = $companyBalance ? (float) $companyBalance->balance : 0;
             
-            // Kondisi 7b: budget patokan < nilai pengajuan → Ditolak
-            if ($budgetAmount < $amount) {
+            // Saldo perusahaan tidak mencukupi
+            if ($currentBalance < $amount) {
                 $submission->update(['status' => Submission::STATUS_REJECTED]);
 
                 Payment::create([
@@ -62,8 +47,9 @@ class PaymentService
                 return;
             }
 
-            // Kondisi 7a: budget patokan >= nilai pengajuan → Paid
-            // CATATAN: Budget TIDAK dikurangi, hanya sebagai validasi
+            // Proses pembayaran
+            $companyBalance->deduct($amount);
+            
             $submission->update(['status' => Submission::STATUS_PAID]);
 
             Payment::create([

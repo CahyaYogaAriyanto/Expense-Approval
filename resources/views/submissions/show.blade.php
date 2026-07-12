@@ -6,12 +6,6 @@
         <i class="bi bi-arrow-left"></i>
     </a>
     <h4 class="fw-bold mb-0"><i class="bi bi-file-earmark-text me-2 text-primary"></i>Detail Pengajuan</h4>
-    <div class="ms-auto">
-        <a href="{{ route('submissions.export.pdf', $submission) }}"
-           class="btn btn-sm btn-outline-danger" target="_blank">
-            <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
-        </a>
-    </div>
 </div>
 
 <div class="row g-4">
