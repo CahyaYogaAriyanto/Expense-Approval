@@ -13,6 +13,7 @@ class UserSeeder extends Seeder
     {
         $users = [
             ['name' => 'Staff User',    'email' => 'staff@test.com',    'role' => 'Staff'],
+            ['name' => 'yoga',    'email' => 'yoga@test.com',    'role' => 'Staff'],
             ['name' => 'SPV User',      'email' => 'spv@test.com',      'role' => 'SPV'],
             ['name' => 'Manager User',  'email' => 'manager@test.com',  'role' => 'Manager'],
             ['name' => 'Direktur User', 'email' => 'direktur@test.com', 'role' => 'Director'],
@@ -25,7 +26,7 @@ class UserSeeder extends Seeder
                 ['email' => $u['email']],
                 [
                     'name'     => $u['name'],
-                    'password' => Hash::make('password'),
+                    'password' => Hash::make('test123'),
                     'role_id'  => $role->id,
                 ]
             );

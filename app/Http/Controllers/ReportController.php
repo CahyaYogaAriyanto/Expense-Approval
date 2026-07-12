@@ -17,28 +17,25 @@ class ReportController extends Controller
 {
     public function __construct(private readonly DashboardService $dashboardService) {}
 
-    /**
-     * Full statistics dashboard page.
-     */
-    public function statistics(): \Illuminate\View\View
+    public function statistics(Request $request): \Illuminate\View\View
     {
-        // No date filters for statistics overview, show all data
-        $overall        = $this->dashboardService->getOverallStats();
-        $monthlyTrend   = $this->dashboardService->getMonthlyTrend();
-        $statusBreakdown= $this->dashboardService->getStatusBreakdown();
-        $topCategories  = $this->dashboardService->getTopCategories();
-        $budgetUtil     = $this->dashboardService->getBudgetUtilization();
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+
+        $overall        = $this->dashboardService->getOverallStats($startDate, $endDate);
+        $monthlyTrend   = $this->dashboardService->getMonthlyTrend($startDate, $endDate);
+        $statusBreakdown= $this->dashboardService->getStatusBreakdown($startDate, $endDate);
+        $topCategories  = $this->dashboardService->getTopCategories($startDate, $endDate);
+        $budgetUtil     = $this->dashboardService->getBudgetUtilization($startDate, $endDate);
         $pendingByRole  = $this->dashboardService->getPendingApprovalsByRole();
 
         return view('reports.statistics', compact(
             'overall', 'monthlyTrend', 'statusBreakdown',
-            'topCategories', 'budgetUtil', 'pendingByRole'
+            'topCategories', 'budgetUtil', 'pendingByRole',
+            'startDate', 'endDate'
         ));
     }
 
-    /**
-     * Activity log page.
-     */
     public function activityLog(Request $request): \Illuminate\View\View
     {
         $activities = \Spatie\Activitylog\Models\Activity::with('causer')
@@ -50,9 +47,6 @@ class ReportController extends Controller
         return view('reports.activity-log', compact('activities'));
     }
 
-    /**
-     * Export submissions to Excel.
-     */
     public function exportSubmissionsExcel(Request $request): BinaryFileResponse
     {
         $export   = new SubmissionsExport(
@@ -65,9 +59,6 @@ class ReportController extends Controller
         return Excel::download($export, $filename);
     }
 
-    /**
-     * Export payments to Excel.
-     */
     public function exportPaymentsExcel(Request $request): BinaryFileResponse
     {
         $export   = new PaymentsExport(
@@ -79,9 +70,6 @@ class ReportController extends Controller
         return Excel::download($export, $filename);
     }
 
-    /**
-     * Export submissions to PDF.
-     */
     public function exportSubmissionsPdf(Request $request): Response
     {
         $submissions = Submission::with(['user', 'category', 'payment'])
@@ -97,9 +85,6 @@ class ReportController extends Controller
         return $pdf->download('pengajuan_' . now()->format('Ymd_His') . '.pdf');
     }
 
-    /**
-     * Export payments to PDF.
-     */
     public function exportPaymentsPdf(Request $request): Response
     {
         $payments = \App\Models\Payment::with(['submission.user', 'submission.category', 'finance'])
@@ -114,9 +99,6 @@ class ReportController extends Controller
         return $pdf->download('pembayaran_' . now()->format('Ymd_His') . '.pdf');
     }
 
-    /**
-     * Export single submission detail to PDF.
-     */
     public function exportSubmissionDetailPdf(Submission $submission): Response
     {
         $submission->load(['user', 'category', 'approvals.approver', 'payment.finance', 'attachments']);

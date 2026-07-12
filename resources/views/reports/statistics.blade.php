@@ -11,47 +11,85 @@
 @endpush
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold mb-0"><i class="bi bi-bar-chart me-2 text-primary"></i>Statistik & Laporan</h4>
-    <div class="d-flex gap-2">
-        <div class="dropdown">
-            <button class="btn btn-success btn-sm dropdown-toggle" data-bs-toggle="dropdown">
-                <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li>
-                    <a class="dropdown-item" href="{{ route('reports.export.submissions.excel') }}">
-                        <i class="bi bi-files me-2"></i>Data Pengajuan
-                    </a>
-                </li>
-                @if(auth()->user()->role->name === 'Finance')
-                <li>
-                    <a class="dropdown-item" href="{{ route('reports.export.payments.excel') }}">
-                        <i class="bi bi-receipt me-2"></i>Data Pembayaran
-                    </a>
-                </li>
+{{-- Date Range Filter --}}
+<div class="card border-0 shadow-sm mb-4">
+    
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4 gap-4">
+    <h4 class="fw-bold mb-0">
+        <i class="bi bi-bar-chart me-2 text-primary"></i>Statistik & Laporan
+    </h4>
+    <div class="card-body">
+        <form method="GET" action="{{ route('reports.statistics') }}" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small mb-1">
+                    <i class="bi me-1"></i>Tanggal Mulai
+                </label>
+                <input type="date" name="start_date" class="form-control" 
+                    value="{{ $startDate ?? '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small mb-1">
+                    <i class="bi me-1"></i>Tanggal Akhir
+                </label>
+                <input type="date" name="end_date" class="form-control" 
+                    value="{{ $endDate ?? '' }}">
+            </div>
+            <div class="col-md-6 d-flex gap-2 align-items-center">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-funnel me-1"></i>Filter
+                </button>
+                @if($startDate || $endDate)
+                <a href="{{ route('reports.statistics') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i>Reset
+                </a>
                 @endif
-            </ul>
-        </div>
-        <div class="dropdown">
-            <button class="btn btn-danger btn-sm dropdown-toggle" data-bs-toggle="dropdown">
-                <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li>
-                    <a class="dropdown-item" href="{{ route('reports.export.submissions.pdf') }}">
-                        <i class="bi bi-files me-2"></i>Data Pengajuan
-                    </a>
-                </li>
-                @if(auth()->user()->role->name === 'Finance')
-                <li>
-                    <a class="dropdown-item" href="{{ route('reports.export.payments.pdf') }}">
-                        <i class="bi bi-receipt me-2"></i>Data Pembayaran
-                    </a>
-                </li>
+                
+                @if(auth()->user()->role->name !== 'Staff')
+                <div class="ms-auto d-flex gap-2">
+                    <div class="dropdown">
+                        <button class="btn btn-success btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                            <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportWithCurrentFilter('{{ route('reports.export.submissions.excel') }}')">
+                                    <i class="bi bi-files me-2"></i>Data Pengajuan
+                                </a>
+                            </li>
+                            @if(auth()->user()->role->name === 'Finance')
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportWithCurrentFilter('{{ route('reports.export.payments.excel') }}')">
+                                    <i class="bi bi-receipt me-2"></i>Data Pembayaran
+                                </a>
+                            </li>
+                            @endif
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <button class="btn btn-danger btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                            <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportWithCurrentFilter('{{ route('reports.export.submissions.pdf') }}')">
+                                    <i class="bi bi-files me-2"></i>Data Pengajuan
+                                </a>
+                            </li>
+                            @if(auth()->user()->role->name === 'Finance')
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportWithCurrentFilter('{{ route('reports.export.payments.pdf') }}')">
+                                    <i class="bi bi-receipt me-2"></i>Data Pembayaran
+                                </a>
+                            </li>
+                            @endif
+                        </ul>
+                    </div>
+                </div>
                 @endif
-            </ul>
-        </div>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -261,48 +299,6 @@
         </div>
     </div>
 </div>
-
-{{-- Export with Filters --}}
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-white fw-semibold">
-        <i class="bi bi-funnel me-2"></i>Export dengan Filter
-    </div>
-    <div class="card-body">
-        <form method="GET" class="row g-3 align-items-end" id="exportForm">
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Dari Tanggal</label>
-                <input type="date" name="start_date" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Sampai Tanggal</label>
-                <input type="date" name="end_date" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Status</label>
-                <select name="status" class="form-select form-select-sm">
-                    <option value="">Semua Status</option>
-                    <option>Draft</option>
-                    <option>Waiting SPV Approval</option>
-                    <option>Waiting Manager Approval</option>
-                    <option>Waiting Director Approval</option>
-                    <option>Waiting Finance</option>
-                    <option>Paid</option>
-                    <option>Rejected</option>
-                </select>
-            </div>
-            <div class="col-md-3 d-flex gap-2 flex-wrap">
-                <button type="button" class="btn btn-success btn-sm"
-                    onclick="exportWithFilter('{{ route('reports.export.submissions.excel') }}')">
-                    <i class="bi bi-file-earmark-excel me-1"></i>Excel Pengajuan
-                </button>
-                <button type="button" class="btn btn-danger btn-sm"
-                    onclick="exportWithFilter('{{ route('reports.export.submissions.pdf') }}')">
-                    <i class="bi bi-file-earmark-pdf me-1"></i>PDF Pengajuan
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
 @endsection
 
 @push('scripts')
@@ -346,12 +342,14 @@ new Chart(document.getElementById('statusChart'), {
     }
 });
 
-function exportWithFilter(baseUrl) {
-    const form = document.getElementById('exportForm');
+function exportWithCurrentFilter(baseUrl) {
+    const startDate = '{{ $startDate ?? '' }}';
+    const endDate = '{{ $endDate ?? '' }}';
     const params = new URLSearchParams();
-    form.querySelectorAll('[name]').forEach(el => {
-        if (el.value) params.append(el.name, el.value);
-    });
+    
+    if (startDate) params.append('start_date', startDate);
+    if (endDate) params.append('end_date', endDate);
+    
     window.location.href = baseUrl + (params.toString() ? '?' + params.toString() : '');
 }
 </script>

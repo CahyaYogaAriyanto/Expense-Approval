@@ -94,7 +94,7 @@ class DashboardController extends Controller
             'overall'          => $this->dashboardService->getOverallStats($startDate, $endDate),
             'monthly_trend'    => $this->dashboardService->getMonthlyTrend($startDate, $endDate),
             'status_breakdown' => $this->dashboardService->getStatusBreakdown($startDate, $endDate),
-            'top_categories'   => $this->dashboardService->getTopCategories(5, $startDate, $endDate),
+            'top_categories'   => $this->dashboardService->getTopCategories($startDate, $endDate, 5),
             'budget_util'      => $this->dashboardService->getBudgetUtilization($startDate, $endDate),
         ];
     }
@@ -116,7 +116,7 @@ class DashboardController extends Controller
             'overall'          => $this->dashboardService->getOverallStats($startDate, $endDate),
             'monthly_trend'    => $this->dashboardService->getMonthlyTrend($startDate, $endDate),
             'budget_util'      => $this->dashboardService->getBudgetUtilization($startDate, $endDate),
-            'top_categories'   => $this->dashboardService->getTopCategories(5, $startDate, $endDate),
+            'top_categories'   => $this->dashboardService->getTopCategories($startDate, $endDate, 5),
         ];
     }
 }

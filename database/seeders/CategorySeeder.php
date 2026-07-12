@@ -29,8 +29,6 @@ class CategorySeeder extends Seeder
                 ['category_id' => $category->id],
                 [
                     'budget'           => $cat['budget'],
-                    'used_budget'      => 0,
-                    'remaining_budget' => $cat['budget'],
                 ]
             );
         }

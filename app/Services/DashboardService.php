@@ -103,7 +103,7 @@ class DashboardService
     /**
      * Top categories by submission count and amount.
      */
-    public function getTopCategories(int $limit = 5, ?string $startDate = null, ?string $endDate = null): array
+    public function getTopCategories(?string $startDate = null, ?string $endDate = null, int $limit = 5): array
     {
         $query = Submission::select(
                 'category_id',
